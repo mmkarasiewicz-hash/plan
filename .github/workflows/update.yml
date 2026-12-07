@@ -1,0 +1,30 @@
+name: Plan
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4,10,16 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz plan
+        run: |
+          if curl -fsSL --max-time 30 -o new.htm https://wml.wat.edu.pl/wp-content/uploads/rozklady_zajec/2026_sem_zima/WMT25AX1S1.htm && grep -q Plansoft new.htm; then
+            mv new.htm plan.htm
+          else
+            echo "::warning::Nie udalo sie pobrac planu"
+            if [ "$GITHUB_EVENT_NAME" != "push" ]; then exit 1; fi
+            rm -f new.htm
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
